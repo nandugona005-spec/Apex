@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Travel Explorer</title>
+  
+  <style>
+    :root {
+      --max-width: 1100px;
+      --pad: 16px;
+      --font-sans: "Inter", system-ui, sans-serif;
+      --primary: #0d9488;  /* teal */
+      --light-gray: #f9f9f9;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: var(--font-sans);
+      line-height: 1.5;
+      background: var(--light-gray);
+      color: #111;
+    }
+    header {
+      background: var(--primary);
+      color: white;
+      padding: 1rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    header h1 { font-size: 1.4rem; }
+    nav ul {
+      display: flex;
+      list-style: none;
+      gap: 1rem;
+    }
+    nav a {
+      color: white;
+      text-decoration: none;
+      font-weight: 500;
+    }
+    main {
+      max-width: var(--max-width);
+      margin: 2rem auto;
+      padding: 0 var(--pad);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+    .card {
+      background: white;
+      border-radius: 8px;
+      padding: 1rem;
+      box-shadow: 0 2px 6px rgba(0,0,0,.08);
+      transition: transform .2s ease;
+    }
+    .card:hover { transform: translateY(-4px); }
+    .card img {
+      width: 100%;
+      height: auto;
+      border-radius: 6px;
+    }
+    .card h2 { margin: .5rem 0; font-size: 1.2rem; }
+    .btn {
+      background: var(--primary);
+      color: white;
+      border: none;
+      padding: .5rem 1rem;
+      border-radius: 4px;
+      cursor: pointer;
+      margin-top: .5rem;
+    }
+    .btn:hover { opacity: .9; }
+
+    /* Responsive grid */
+    @media (min-width: 640px) {
+      .grid { grid-template-columns: repeat(2,1fr); }
+    }
+    @media (min-width: 992px) {
+      .grid { grid-template-columns: repeat(3,1fr); }
+    }
+
+    /* Cart Sidebar (Booking) */
+    #cartSidebar {
+      position: fixed;
+      right: -350px;
+      top: 0;
+      width: 300px;
+      height: 100%;
+      background: white;
+      box-shadow: -2px 0 8px rgba(0,0,0,0.2);
+      padding: 1rem;
+      transition: right 0.3s ease;
+      z-index: 1000;
+      display: flex;
+      flex-direction: column;
+    }
+    #cartSidebar.open { right: 0; }
+    #cartItems {
+      flex-grow: 1;
+      overflow-y: auto;
+      margin: 1rem 0;
+    }
+    .cart-item {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: .5rem;
+    }
+    .cart-item button {
+      background: none;
+      border: none;
+      color: red;
+      cursor: pointer;
+    }
+    #checkoutBtn {
+      background: var(--primary);
+      color: white;
+      padding: .5rem;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>🌍 Travel Explorer</h1>
+  <nav>
+    <ul>
+      <li><a href="#">Destinations</a></li>
+      <li><a href="#">Tours</a></li>
+      <li><a href="#">Contact</a></li>
+      <li><button id="cartBtn" class="btn">My Trips (0)</button></li>
+    </ul>
+  </nav>
+</header>
+
+<main>
+  <h2>Top Travel Destinations</h2>
+  <div class="grid" id="destinationGrid"></div>
+</main>
+
+<!-- Booking Sidebar -->
+<div id="cartSidebar">
+  <h2>Your Trips</h2>
+  <div id="cartItems"></div>
+  <button id="checkoutBtn">Confirm Booking</button>
+</div>
+
+<script>
+  const destinations = [
+    { id: 1, name: "Paris, France", price: 799, img: "https://picsum.photos/id/1015/600/400" },
+    { id: 2, name: "Tokyo, Japan", price: 999, img: "https://picsum.photos/id/1011/600/400" },
+    { id: 3, name: "New York, USA", price: 699, img: "https://picsum.photos/id/1016/600/400" },
+    { id: 4, name: "Rome, Italy", price: 850, img: "https://picsum.photos/id/1012/600/400" },
+    { id: 5, name: "Sydney, Australia", price: 1199, img: "https://picsum.photos/id/1019/600/400" },
+    { id: 6, name: "Cape Town, South Africa", price: 749, img: "https://picsum.photos/id/1025/600/400" }
+  ];
+
+  const grid = document.getElementById("destinationGrid");
+  const cartBtn = document.getElementById("cartBtn");
+  const cartSidebar = document.getElementById("cartSidebar");
+  const cartItemsDiv = document.getElementById("cartItems");
+
+  let cart = [];
+
+  // Render destinations
+  destinations.forEach(d => {
+    const card = document.createElement("div");
+    card.className = "card";
+    card.innerHTML = `
+      <img src="${d.img}" alt="${d.name}" loading="lazy">
+      <h2>${d.name}</h2>
+      <p>Starting from $${d.price} / person</p>
+      <button class="btn" data-id="${d.id}">Book Trip</button>
+    `;
+    grid.appendChild(card);
+  });
+
+  // Add to booking list
+  grid.addEventListener("click", e => {
+    if(e.target.tagName === "BUTTON") {
+      const id = parseInt(e.target.dataset.id);
+      const destination = destinations.find(d => d.id === id);
+      cart.push(destination);
+      updateCart();
+    }
+  });
+
+  // Open/close cart
+  cartBtn.addEventListener("click", () => {
+    cartSidebar.classList.toggle("open");
+  });
+
+  // Update booking list
+  function updateCart() {
+    cartItemsDiv.innerHTML = "";
+    let total = 0;
+    cart.forEach((item, index) => {
+      total += item.price;
+      const div = document.createElement("div");
+      div.className = "cart-item";
+      div.innerHTML = `
+        <span>${item.name} - $${item.price}</span>
+        <button onclick="removeItem(${index})">✕</button>
+      `;
+      cartItemsDiv.appendChild(div);
+    });
+    const totalDiv = document.createElement("div");
+    totalDiv.innerHTML = `<strong>Total: $${total}</strong>`;
+    cartItemsDiv.appendChild(totalDiv);
+    cartBtn.textContent = `My Trips (${cart.length})`;
+  }
+
+  // Remove item
+  function removeItem(index) {
+    cart.splice(index, 1);
+    updateCart();
+  }
+
+  // Confirm booking (demo only)
+  document.getElementById("checkoutBtn").addEventListener("click", () => {
+    if(cart.length === 0) {
+      alert("Your trip list is empty!");
+    } else {
+      alert("Thank you! Your trips are booked. (Demo only)");
+      cart = [];
+      updateCart();
+      cartSidebar.classList.remove("open");
+    }
+  });
+</script>
+
+</body>
+</html>
